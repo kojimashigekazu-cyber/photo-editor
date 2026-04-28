@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#1a1512">
+  <title>革補色アシスタント</title>
+  <style>
+    :root {
+      --bg: #1a1512;
+      --surface: #252018;
+      --surface2: #302820;
+      --accent: #8B5E3C;
+      --accent-light: #C4875A;
+      --accent-dim: rgba(139,94,60,0.25);
+      --text: #f0ebe4;
+      --text-muted: #9a8878;
+      --border: #3a3028;
+      --good: #5aab72;
+      --fair: #d4a03a;
+      --poor: #c45a5a;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 48px;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--surface);
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    header .icon { font-size: 26px; }
+    header h1 { font-size: 18px; font-weight: 700; color: var(--accent-light); }
+    header p { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    /* ── Brand tabs ── */
+    .brand-tabs {
+      display: flex;
+      margin: 14px 14px 0;
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 4px;
+      gap: 4px;
+    }
+    .brand-tab {
+      flex: 1;
+      padding: 10px 6px;
+      text-align: center;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: var(--text-muted);
+      border: none;
+      background: transparent;
+      line-height: 1.4;
+    }
+    .brand-tab span { font-weight: 400; font-size: 10px; display: block; }
+    .brand-tab.active { background: var(--accent); color: #fff; }
+
+    /* ── Sections ── */
+    .section {
+      margin: 14px;
+      background: var(--surface);
+      border-radius: var(--radius);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      padding: 14px 16px 8px;
+    }
+
+    /* ── Camera ── */
+    .camera-wrapper {
+      position: relative;
+      background: #000;
+      width: 100%;
+      aspect-ratio: 4/3;
+      overflow: hidden;
+    }
+    #videoEl {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .camera-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .crosshair {
+      width: 70px;
+      height: 70px;
+      position: relative;
+    }
+    .ch-ring {
+      position: absolute;
+      inset: 0;
+      border: 2px solid rgba(255,255,255,0.85);
+      border-radius: 50%;
+      box-shadow: 0 0 12px rgba(0,0,0,0.5);
+    }
+    .ch-h, .ch-v {
+      position: absolute;
+      background: rgba(255,255,255,0.85);
+    }
+    .ch-h { height: 2px; width: 100%; top: 50%; transform: translateY(-50%); }
+    .ch-v { width: 2px; height: 100%; left: 50%; transform: translateX(-50%); }
+    .camera-placeholder {
+      width: 100%;
+      aspect-ratio: 4/3;
+      background: #0d0b09;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .camera-placeholder .ph-icon { font-size: 50px; opacity: 0.35; }
+    .camera-placeholder p { font-size: 13px; color: var(--text-muted); }
+    .camera-controls {
+      padding: 12px 14px 14px;
+      display: flex;
+      gap: 10px;
+    }
+
+    /* ── Buttons ── */
+    .btn {
+      padding: 13px 18px;
+      border-radius: 11px;
+      font-size: 15px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+      font-family: inherit;
+    }
+    .btn:active { transform: scale(0.96); opacity: 0.85; }
+    .btn-primary { background: var(--accent); color: #fff; flex: 1; }
+    .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    /* ── Detected color ── */
+    .color-display {
+      padding: 14px 16px;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+    .swatch-lg {
+      width: 76px;
+      height: 76px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      flex-shrink: 0;
+      transition: background 0.3s;
+    }
+    .color-info .lbl { font-size: 11px; color: var(--text-muted); margin-bottom: 3px; }
+    .color-hex { font-size: 24px; font-weight: 700; font-family: 'SF Mono', 'Consolas', monospace; letter-spacing: 0.08em; }
+    .color-rgb { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+    .manual-row {
+      padding: 0 16px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .manual-row label { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+    input[type="color"] {
+      width: 50px; height: 38px;
+      border: 2px solid var(--border);
+      border-radius: 9px;
+      background: none;
+      padding: 2px;
+      cursor: pointer;
+    }
+    input[type="text"] {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      color: var(--text);
+      font-size: 15px;
+      font-family: 'SF Mono', 'Consolas', monospace;
+      padding: 9px 12px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input[type="text"]:focus { border-color: var(--accent); }
+
+    /* ── Recipe ── */
+    .recipe-summary {
+      padding: 14px 16px 10px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .swatch-pair { display: flex; align-items: center; gap: 8px; }
+    .swatch-sm {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      flex-shrink: 0;
+    }
+    .arrow { font-size: 18px; color: var(--text-muted); }
+    .recipe-meta { flex: 1; }
+    .recipe-meta .m-lbl { font-size: 11px; color: var(--text-muted); }
+    .recipe-acc { font-size: 13px; font-weight: 700; margin-top: 2px; }
+    .acc-good { color: var(--good); }
+    .acc-fair { color: var(--fair); }
+    .acc-poor { color: var(--poor); }
+
+    .divider { height: 1px; background: var(--border); margin: 0 16px; }
+
+    .recipe-list { padding: 4px 16px 16px; }
+    .recipe-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .recipe-item:last-child { border-bottom: none; }
+    .r-swatch {
+      width: 44px;
+      height: 44px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .r-info { flex: 1; min-width: 0; }
+    .r-name { font-size: 15px; font-weight: 600; }
+    .r-bar { height: 7px; background: var(--surface2); border-radius: 4px; overflow: hidden; margin-top: 7px; }
+    .r-fill { height: 100%; border-radius: 4px; transition: width 0.5s cubic-bezier(.4,0,.2,1); }
+    .r-pct { font-size: 20px; font-weight: 700; min-width: 50px; text-align: right; }
+
+    .ratio-note {
+      margin: 8px 16px 0;
+      padding: 10px 12px;
+      background: var(--accent-dim);
+      border-radius: 9px;
+      font-size: 12px;
+      color: var(--accent-light);
+      line-height: 1.7;
+    }
+
+    /* ── Empty state ── */
+    .empty-state {
+      padding: 36px 20px 40px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+    .empty-state .e-icon { font-size: 44px; opacity: 0.6; margin-bottom: 12px; }
+    .empty-state p { font-size: 13px; line-height: 1.7; }
+
+    /* ── Notice ── */
+    .notice {
+      margin: 14px;
+      padding: 12px 14px;
+      background: rgba(139,94,60,0.15);
+      border: 1px solid rgba(196,135,90,0.35);
+      border-radius: 11px;
+      font-size: 12px;
+      color: var(--accent-light);
+      line-height: 1.7;
+    }
+
+    canvas { display: none; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="icon">🧴</div>
+  <div>
+    <h1>革補色アシスタント</h1>
+    <p>カメラで色を読み取り・混色レシピを提案</p>
+  </div>
+</header>
+
+<!-- Brand selector -->
+<div class="brand-tabs">
+  <button class="brand-tab active" data-brand="columbus" onclick="selectBrand('columbus')">
+    コロンブス <span>アドカラー</span>
+  </button>
+  <button class="brand-tab" data-brand="saphir" onclick="selectBrand('saphir')">
+    サフィール <span>補色クリーム</span>
+  </button>
+</div>
+
+<!-- Camera -->
+<div class="section">
+  <div class="section-title">カメラで色を取得</div>
+
+  <div id="cameraPlaceholder" class="camera-placeholder">
+    <div class="ph-icon">📷</div>
+    <p>カメラを起動して革の色を読み取ります</p>
+  </div>
+
+  <div id="cameraLive" class="hidden">
+    <div class="camera-wrapper">
+      <video id="videoEl" autoplay playsinline muted></video>
+      <div class="camera-overlay">
+        <div class="crosshair">
+          <div class="ch-ring"></div>
+          <div class="ch-h"></div>
+          <div class="ch-v"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="camera-controls">
+    <button class="btn btn-secondary" id="startCameraBtn" onclick="startCamera()">📷 起動</button>
+    <button class="btn btn-primary" id="captureBtn" onclick="captureColor()" disabled>✅ 色を取得</button>
+  </div>
+</div>
+
+<!-- Detected color + manual input -->
+<div class="section">
+  <div class="section-title">検出した色</div>
+  <div class="color-display">
+    <div class="swatch-lg" id="targetSwatch" style="background:#6e6158;"></div>
+    <div class="color-info">
+      <div class="lbl">HEXコード</div>
+      <div class="color-hex" id="colorHex">#6E6158</div>
+      <div class="color-rgb" id="colorRgb">RGB(110, 97, 88)</div>
+    </div>
+  </div>
+  <div class="manual-row">
+    <label>手動入力：</label>
+    <input type="color" id="colorPicker" value="#6e6158" oninput="onPickerChange(this.value)">
+    <input type="text" id="hexInput" value="#6E6158" placeholder="#xxxxxx" maxlength="7" oninput="onHexInput(this.value)">
+  </div>
+</div>
+
+<canvas id="captureCanvas"></canvas>
+
+<!-- Recipe -->
+<div class="section" id="recipeSection">
+  <div class="section-title">混色レシピ</div>
+
+  <div id="recipeEmpty" class="empty-state">
+    <div class="e-icon">🎨</div>
+    <p>カメラで色を取得するか<br>下の手動入力でHEXコードを入力してください</p>
+  </div>
+
+  <div id="recipeContent" class="hidden">
+    <div class="recipe-summary">
+      <div class="swatch-pair">
+        <div>
+          <div class="swatch-sm" id="mixResultSwatch"></div>
+          <div style="font-size:10px;color:var(--text-muted);text-align:center;margin-top:4px;">混色</div>
+        </div>
+        <div class="arrow">≈</div>
+        <div>
+          <div class="swatch-sm" id="targetSwatchSm"></div>
+          <div style="font-size:10px;color:var(--text-muted);text-align:center;margin-top:4px;">目標</div>
+        </div>
+      </div>
+      <div class="recipe-meta">
+        <div class="m-lbl">一致精度</div>
+        <div class="recipe-acc" id="accText"></div>
+        <div style="font-size:10px;color:var(--text-muted);margin-top:2px;" id="accNote"></div>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="recipe-list" id="recipeList"></div>
+    <div class="ratio-note" id="ratioNote"></div>
+  </div>
+</div>
+
+<div class="notice">
+  ⚠️ 混色レシピは目安です。革の素材・仕上げ・照明条件により発色が異なります。<br>
+  必ず少量でテストしてから本作業を行ってください。
+</div>
+
+<script>
+// ============================================================
+// COLOR DATA
+// ============================================================
+const BRANDS = {
+  columbus: {
+    name: 'コロンブス アドカラー',
+    colors: [
+      { name: 'ブラック',        rgb: [18,  16,  15] },
+      { name: 'チャコール',      rgb: [65,  60,  57] },
+      { name: 'グレー',          rgb: [145, 140, 135] },
+      { name: 'ホワイト',        rgb: [242, 238, 230] },
+      { name: 'レッド',          rgb: [198,  32,  25] },
+      { name: 'バーミリオン',    rgb: [208,  72,  22] },
+      { name: 'オレンジ',        rgb: [218, 112,  30] },
+      { name: 'イエロー',        rgb: [228, 192,  30] },
+      { name: 'グリーン',        rgb: [38,  106,  55] },
+      { name: 'ネイビー',        rgb: [20,   36,  98] },
+      { name: 'ブルー',          rgb: [28,   72, 162] },
+      { name: 'ワイン',          rgb: [115,  18,  40] },
+      { name: 'ブラウン',        rgb: [102,  52,  25] },
+      { name: 'ダークブラウン',  rgb: [55,   28,  10] },
+      { name: 'タン',            rgb: [192, 122,  85] },
+      { name: 'キャメル',        rgb: [192, 140,  65] },
+      { name: 'ベージュ',        rgb: [208, 178, 138] },
+    ]
+  },
+  saphir: {
+    name: 'サフィール 補色クリーム',
+    colors: [
+      { name: 'ニュートラル',    rgb: [238, 232, 220] },
+      { name: 'ブラック',        rgb: [20,   18,  15] },
+      { name: 'ダークブラウン',  rgb: [40,   22,   8] },
+      { name: 'チェスナット',    rgb: [132,  55,  25] },
+      { name: 'ミディアムブラウン', rgb: [118, 60, 25] },
+      { name: 'ライトブラウン',  rgb: [155,  90,  42] },
+      { name: 'タン',            rgb: [195, 122,  72] },
+      { name: 'キャメル',        rgb: [195, 138,  62] },
+      { name: 'ハバナ',          rgb: [165,  95,  40] },
+      { name: 'ベージュ',        rgb: [208, 178, 135] },
+      { name: 'サンド',          rgb: [212, 192, 152] },
+      { name: 'ネイビー',        rgb: [22,   34,  90] },
+      { name: 'ロイヤルブルー',  rgb: [30,   70, 152] },
+      { name: 'グレー',          rgb: [135, 130, 125] },
+      { name: 'バーガンディ',    rgb: [100,  15,  25] },
+      { name: 'ボルドー',        rgb: [115,  22,  40] },
+      { name: 'グリーン',        rgb: [38,   92,  42] },
+      { name: 'ホワイト',        rgb: [238, 234, 228] },
+    ]
+  }
+};
+
+// Accent colors for recipe bars
+const BAR_COLORS = ['#C4875A', '#5aab88', '#5a88c4', '#c45a88', '#c4c45a', '#885ac4'];
+
+// ============================================================
+// STATE
+// ============================================================
+let currentBrand = 'columbus';
+let targetRgb = null;
+let mediaStream = null;
+let useFront = false;
+
+// ============================================================
+// BRAND
+// ============================================================
+function selectBrand(brand) {
+  currentBrand = brand;
+  document.querySelectorAll('.brand-tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.brand === brand);
+  });
+  if (targetRgb) showRecipe(targetRgb);
+}
+
+// ============================================================
+// CAMERA
+// ============================================================
+async function startCamera() {
+  if (mediaStream) {
+    mediaStream.getTracks().forEach(t => t.stop());
+    useFront = !useFront;
+  }
+  try {
+    mediaStream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: useFront ? 'user' : { ideal: 'environment' },
+        width: { ideal: 1280 }, height: { ideal: 960 }
+      }
+    });
+    const v = document.getElementById('videoEl');
+    v.srcObject = mediaStream;
+    document.getElementById('cameraPlaceholder').classList.add('hidden');
+    document.getElementById('cameraLive').classList.remove('hidden');
+    document.getElementById('captureBtn').disabled = false;
+    document.getElementById('startCameraBtn').textContent = '🔄 切替';
+  } catch (e) {
+    alert('カメラにアクセスできませんでした。\nブラウザの設定でカメラの使用を許可してください。\n\n※ iOSではSafariをご利用ください。');
+  }
+}
+
+function captureColor() {
+  const v = document.getElementById('videoEl');
+  const c = document.getElementById('captureCanvas');
+  const ctx = c.getContext('2d');
+  c.width = v.videoWidth;
+  c.height = v.videoHeight;
+  ctx.drawImage(v, 0, 0);
+
+  const sz = 24;
+  const cx = Math.floor(c.width / 2) - sz / 2;
+  const cy = Math.floor(c.height / 2) - sz / 2;
+  const data = ctx.getImageData(cx, cy, sz, sz).data;
+
+  let r = 0, g = 0, b = 0;
+  const n = sz * sz;
+  for (let i = 0; i < data.length; i += 4) { r += data[i]; g += data[i+1]; b += data[i+2]; }
+  setTargetColor([Math.round(r/n), Math.round(g/n), Math.round(b/n)]);
+}
+
+// ============================================================
+// COLOR DISPLAY
+// ============================================================
+function setTargetColor(rgb) {
+  targetRgb = rgb;
+  const hex = toHex(rgb);
+  document.getElementById('targetSwatch').style.background = hex;
+  document.getElementById('colorHex').textContent = hex.toUpperCase();
+  document.getElementById('colorRgb').textContent = `RGB(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+  document.getElementById('colorPicker').value = hex;
+  document.getElementById('hexInput').value = hex.toUpperCase();
+  showRecipe(rgb);
+}
+
+function onPickerChange(v) {
+  document.getElementById('hexInput').value = v.toUpperCase();
+  const rgb = fromHex(v);
+  if (rgb) setTargetColor(rgb);
+}
+
+function onHexInput(v) {
+  const h = v.startsWith('#') ? v : '#' + v;
+  const rgb = fromHex(h);
+  if (rgb) {
+    targetRgb = rgb;
+    const hex = toHex(rgb);
+    document.getElementById('colorPicker').value = hex;
+    document.getElementById('targetSwatch').style.background = hex;
+    document.getElementById('colorHex').textContent = hex.toUpperCase();
+    document.getElementById('colorRgb').textContent = `RGB(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+    showRecipe(rgb);
+  }
+}
+
+// ============================================================
+// COLOR MATH
+// ============================================================
+function toHex([r, g, b]) {
+  return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+}
+
+function fromHex(hex) {
+  const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+  return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : null;
+}
+
+function rgbToLab([r, g, b]) {
+  let rl = r/255, gl = g/255, bl = b/255;
+  const lin = v => v > 0.04045 ? Math.pow((v+0.055)/1.055, 2.4) : v/12.92;
+  rl = lin(rl); gl = lin(gl); bl = lin(bl);
+  let x = (rl*0.4124564 + gl*0.3575761 + bl*0.1804375) / 0.95047;
+  let y = (rl*0.2126729 + gl*0.7151522 + bl*0.0721750) / 1.00000;
+  let z = (rl*0.0193339 + gl*0.1191920 + bl*0.9503041) / 1.08883;
+  const f = v => v > 0.008856 ? Math.cbrt(v) : 7.787*v + 16/116;
+  return [116*f(y)-16, 500*(f(x)-f(y)), 200*(f(y)-f(z))];
+}
+
+function labToRgb([L, a, bv]) {
+  const fy = (L+16)/116, fx = a/500+fy, fz = fy-bv/200;
+  const g = v => v**3 > 0.008856 ? v**3 : (v - 16/116)/7.787;
+  let x = g(fx)*0.95047, y = g(fy)*1.0, z = g(fz)*1.08883;
+  let r = x*3.2404542 - y*1.5371385 - z*0.4985314;
+  let gv = -x*0.9692660 + y*1.8760108 + z*0.0415560;
+  let bl = x*0.0556434 - y*0.2040259 + z*1.0572252;
+  const gamma = v => v > 0.0031308 ? 1.055*Math.pow(v,1/2.4)-0.055 : 12.92*v;
+  return [r,gv,bl].map(v => Math.round(Math.max(0,Math.min(255,gamma(v)*255))));
+}
+
+function dE([L1,a1,b1],[L2,a2,b2]) {
+  return Math.sqrt((L1-L2)**2+(a1-a2)**2+(b1-b2)**2);
+}
+
+const dot = (u, v) => u.reduce((s,ui,i)=>s+ui*v[i], 0);
+
+// Closed-form 2-color mix in Lab space → [w1, w2]
+function mix2(lab1, lab2, labT) {
+  const d = lab1.map((v,i)=>v-lab2[i]);
+  const bv = labT.map((v,i)=>v-lab2[i]);
+  const dd = dot(d,d);
+  const w1 = dd < 1e-10 ? 0.5 : Math.max(0, Math.min(1, dot(d,bv)/dd));
+  return [w1, 1-w1];
+}
+
+// Closed-form 3-color constrained mix in Lab space
+function mix3(lab1, lab2, lab3, labT) {
+  const A = lab1.map((v,i)=>v-lab3[i]);
+  const B = lab2.map((v,i)=>v-lab3[i]);
+  const r = labT.map((v,i)=>v-lab3[i]);
+  const AA=dot(A,A), AB=dot(A,B), BB=dot(B,B), Ar=dot(A,r), Br=dot(B,r);
+  const det = AA*BB - AB*AB;
+
+  let candidates = [];
+
+  // Unconstrained interior solution
+  if (Math.abs(det) > 1e-10) {
+    const w1 = (BB*Ar - AB*Br)/det;
+    const w2 = (AA*Br - AB*Ar)/det;
+    const w3 = 1-w1-w2;
+    if (w1 >= -1e-4 && w2 >= -1e-4 && w3 >= -1e-4) {
+      candidates.push([Math.max(0,w1), Math.max(0,w2), Math.max(0,w3)]);
+    }
+  }
+
+  // Edge solutions
+  const [w1a, w2a] = mix2(lab1, lab2, labT); candidates.push([w1a, w2a, 0]);
+  const [w1b, w3b] = mix2(lab1, lab3, labT); candidates.push([w1b, 0, w3b]);
+  const [w2c, w3c] = mix2(lab2, lab3, labT); candidates.push([0, w2c, w3c]);
+  // Vertices
+  candidates.push([1,0,0],[0,1,0],[0,0,1]);
+
+  let bestW = null, bestE = Infinity;
+  for (const w of candidates) {
+    if (w.some(v => v < -1e-4)) continue;
+    const wc = w.map(v=>Math.max(0,v));
+    const s = wc.reduce((a,b)=>a+b,0);
+    const wn = wc.map(v=>v/s);
+    const blend = [0,1,2].map(i=>wn[0]*lab1[i]+wn[1]*lab2[i]+wn[2]*lab3[i]);
+    const e = dE(blend, labT);
+    if (e < bestE) { bestE = e; bestW = wn; }
+  }
+  return bestW || [1/3,1/3,1/3];
+}
+
+function getCombos(n, k) {
+  const res = [], cur = [];
+  function go(start) {
+    if (cur.length === k) { res.push([...cur]); return; }
+    for (let i = start; i < n; i++) { cur.push(i); go(i+1); cur.pop(); }
+  }
+  go(0); return res;
+}
+
+function findBestMix(targetRgb, brand) {
+  const colors = BRANDS[brand].colors;
+  const labT = rgbToLab(targetRgb);
+  const labs = colors.map(c => rgbToLab(c.rgb));
+  const n = colors.length;
+
+  let best = null, bestErr = Infinity;
+
+  // 1-color
+  for (let i = 0; i < n; i++) {
+    const e = dE(labs[i], labT);
+    if (e < bestErr) { bestErr = e; best = [{ ...colors[i], w: 1 }]; }
+  }
+
+  // 2-color
+  for (const [i,j] of getCombos(n, 2)) {
+    const [w1,w2] = mix2(labs[i], labs[j], labT);
+    const blend = [0,1,2].map(k=>w1*labs[i][k]+w2*labs[j][k]);
+    const e = dE(blend, labT);
+    if (e < bestErr) {
+      bestErr = e;
+      best = [{ ...colors[i], w: w1 }, { ...colors[j], w: w2 }].filter(c=>c.w>0.02);
+    }
+  }
+
+  // 3-color
+  for (const [i,j,k] of getCombos(n, 3)) {
+    const [w1,w2,w3] = mix3(labs[i], labs[j], labs[k], labT);
+    const blend = [0,1,2].map(c=>w1*labs[i][c]+w2*labs[j][c]+w3*labs[k][c]);
+    const e = dE(blend, labT);
+    if (e < bestErr) {
+      bestErr = e;
+      best = [
+        { ...colors[i], w: w1 }, { ...colors[j], w: w2 }, { ...colors[k], w: w3 }
+      ].filter(c=>c.w>0.02);
+    }
+  }
+
+  // Renormalize
+  const total = best.reduce((s,c)=>s+c.w, 0);
+  best.forEach(c => c.w /= total);
+
+  return { recipe: best, error: bestErr };
+}
+
+function blendRgb(recipe) {
+  const labT = recipe.map(c => rgbToLab(c.rgb));
+  const blend = [0,0,0];
+  recipe.forEach((c,i) => { blend[0]+=c.w*labT[i][0]; blend[1]+=c.w*labT[i][1]; blend[2]+=c.w*labT[i][2]; });
+  return labToRgb(blend);
+}
+
+function toSimpleRatios(weights) {
+  if (weights.length === 1) return ['1'];
+  const min = Math.min(...weights);
+  const raw = weights.map(w => w/min);
+  // Round to nearest 0.5
+  const rounded = raw.map(r => Math.round(r*2)/2);
+  // If all are integers, format without decimal
+  return rounded.map(r => r % 1 === 0 ? String(r) : r.toFixed(1));
+}
+
+// ============================================================
+// RECIPE DISPLAY
+// ============================================================
+function showRecipe(rgb) {
+  document.getElementById('recipeEmpty').classList.add('hidden');
+  document.getElementById('recipeContent').classList.remove('hidden');
+
+  const { recipe, error } = findBestMix(rgb, currentBrand);
+  const mixedRgb = blendRgb(recipe);
+
+  document.getElementById('mixResultSwatch').style.background = toHex(mixedRgb);
+  document.getElementById('targetSwatchSm').style.background = toHex(rgb);
+
+  const accEl = document.getElementById('accText');
+  const noteEl = document.getElementById('accNote');
+  if (error < 6) {
+    accEl.textContent = '◎ 非常に近い'; accEl.className = 'recipe-acc acc-good';
+    noteEl.textContent = `ΔE = ${error.toFixed(1)} — ほぼ完全一致`;
+  } else if (error < 14) {
+    accEl.textContent = '○ まずまず'; accEl.className = 'recipe-acc acc-fair';
+    noteEl.textContent = `ΔE = ${error.toFixed(1)} — 少量テスト推奨`;
+  } else {
+    accEl.textContent = '△ 調整が必要'; accEl.className = 'recipe-acc acc-poor';
+    noteEl.textContent = `ΔE = ${error.toFixed(1)} — 比率を微調整してください`;
+  }
+
+  const list = document.getElementById('recipeList');
+  list.innerHTML = '';
+  const ratios = toSimpleRatios(recipe.map(c=>c.w));
+
+  recipe.forEach((item, idx) => {
+    const pct = Math.round(item.w * 100);
+    const div = document.createElement('div');
+    div.className = 'recipe-item';
+    div.innerHTML = `
+      <div class="r-swatch" style="background:${toHex(item.rgb)}"></div>
+      <div class="r-info">
+        <div class="r-name">${item.name}</div>
+        <div class="r-bar"><div class="r-fill" style="width:${pct}%;background:${BAR_COLORS[idx%BAR_COLORS.length]}"></div></div>
+      </div>
+      <div class="r-pct">${pct}%</div>
+    `;
+    list.appendChild(div);
+  });
+
+  const ratioStr = recipe.map((c,i) => `${c.name} <b>${ratios[i]}部</b>`).join('　＋　');
+  document.getElementById('ratioNote').innerHTML = `配合比 → ${ratioStr}`;
+}
+
+// ============================================================
+// INIT — show recipe for default color
+// ============================================================
+window.addEventListener('load', () => {
+  setTargetColor([110, 97, 88]);
+});
+</script>
+</body>
+</html>

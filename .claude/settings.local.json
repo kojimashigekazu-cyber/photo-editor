@@ -1,0 +1,39 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(where claude *)",
+      "Skill(update-config)",
+      "Skill(update-config:*)",
+      "Bash(bash -c ' *)",
+      "Bash(echo \"exit: $?\")",
+      "Bash(pwsh -Command ' *)",
+      "Bash(pwsh -Command \"Get-Content 'C:/Users/admin/.claude/settings.json' | ConvertFrom-Json | ConvertTo-Json -Depth 10\")",
+      "mcp__cf227278-83b8-4e74-8433-f4299ebd85cd__list_calendars",
+      "Bash(powershell -Command \"Compress-Archive -Path 'C:\\\\Users\\\\admin\\\\OneDrive\\\\Desktop\\\\コード\\\\index.html' -DestinationPath 'C:\\\\Users\\\\admin\\\\OneDrive\\\\Desktop\\\\コード\\\\upload.zip' -Force\")",
+      "Bash(dir \"C:\\\\Users\\\\admin\\\\OneDrive\\\\Desktop\\\\コード\\\\\" /b)",
+      "Bash(powershell -Command \"Compress-Archive -Path 'C:\\\\Users\\\\admin\\\\OneDrive\\\\Desktop\\\\コード\\\\index \\(2\\).html' -DestinationPath 'C:\\\\Users\\\\admin\\\\OneDrive\\\\Desktop\\\\コード\\\\upload2.zip' -Force\")",
+      "Bash(powershell -Command \"Copy-Item 'C:\\\\Users\\\\admin\\\\OneDrive\\\\Desktop\\\\コード\\\\index \\(2\\).html' 'C:\\\\Users\\\\admin\\\\OneDrive\\\\Desktop\\\\コード\\\\index_photo.html'; Compress-Archive -Path 'C:\\\\Users\\\\admin\\\\OneDrive\\\\Desktop\\\\コード\\\\index_photo.html' -DestinationPath 'C:\\\\Users\\\\admin\\\\OneDrive\\\\Desktop\\\\コード\\\\upload_photo.zip' -Force\")",
+      "Bash(powershell -Command ' *)",
+      "mcp__Claude_in_Chrome__tabs_context_mcp",
+      "mcp__Claude_in_Chrome__navigate",
+      "mcp__Claude_in_Chrome__computer",
+      "mcp__Claude_in_Chrome__browser_batch",
+      "mcp__Claude_in_Chrome__find",
+      "mcp__Claude_in_Chrome__file_upload",
+      "Bash(powershell -Command \"Copy-Item 'C:\\\\Users\\\\admin\\\\OneDrive\\\\Desktop\\\\コード\\\\upload.zip' 'C:\\\\Users\\\\admin\\\\Desktop\\\\upload.zip' -Force\")",
+      "Bash(powershell -Command \"Copy-Item 'C:\\\\Users\\\\admin\\\\OneDrive\\\\Desktop\\\\コード\\\\upload.zip' 'C:\\\\Users\\\\admin\\\\OneDrive\\\\Desktop\\\\upload.zip' -Force\")",
+      "WebSearch",
+      "WebFetch(domain:jp.mercari.com)",
+      "mcp__Claude_in_Chrome__get_page_text",
+      "mcp__Claude_in_Chrome__javascript_tool",
+      "WebFetch(domain:libecity.com)",
+      "mcp__Claude_in_Chrome__read_page",
+      "WebFetch(domain:kdrs.notion.site)",
+      "Bash(npx wrangler *)",
+      "PowerShell(node --version)",
+      "PowerShell(npm --version)",
+      "mcp__Claude_in_Chrome__list_connected_browsers",
+      "mcp__Claude_in_Chrome__form_input"
+    ]
+  }
+}
